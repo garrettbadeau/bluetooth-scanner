@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'permissions/permissions.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await requestBluetoothAndStoragePermissions();
   runApp(const MyApp());
 }
+
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
