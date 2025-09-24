@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'permissions/permissions.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await requestBluetoothAndStoragePermissions();
+
+  await Hive.initFlutter();
+
+  await Hive.openBox('scans');
+
   runApp(const MyApp());
 }
 
