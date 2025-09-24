@@ -3,6 +3,7 @@ import 'permissions/permissions.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'dart:async';
+import 'widgets/scan_line.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,7 +77,7 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Bluetooth Scanner')),
-      body: const Center(child: Text('Scanning nearby devices...')),
+      body: const ScanLineChart(),
     );
   }
 }
