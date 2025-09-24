@@ -61,6 +61,9 @@ class ScanLineChart extends StatelessWidget {
               LineChartData(
                 gridData: FlGridData(show: true),
                 titlesData: FlTitlesData(
+                  topTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
