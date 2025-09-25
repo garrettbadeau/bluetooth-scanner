@@ -30,12 +30,16 @@ class ScanLineChart extends StatelessWidget {
       rssiSpots.add(FlSpot(i.toDouble(), avgRssi));
     }
 
-    final deviceMax = deviceSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
+    final deviceMax = deviceSpots
+        .map((e) => e.y)
+        .reduce((a, b) => a > b ? a : b);
     final rssiMin = rssiSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
     final rssiMax = rssiSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
 
     final scaledRssiSpots = rssiSpots
-        .map((e) => FlSpot(e.x, (e.y - rssiMin) / (rssiMax - rssiMin) * deviceMax))
+        .map(
+          (e) => FlSpot(e.x, (e.y - rssiMin) / (rssiMax - rssiMin) * deviceMax),
+        )
         .toList();
 
     final dateFormat = DateFormat('HH:mm:ss');
@@ -82,7 +86,8 @@ class ScanLineChart extends StatelessWidget {
                       showTitles: true,
                       reservedSize: 40,
                       interval: deviceMax / 5,
-                      getTitlesWidget: (value, meta) => Text(value.toInt().toString()),
+                      getTitlesWidget: (value, meta) =>
+                          Text(value.toInt().toString()),
                     ),
                   ),
                   rightTitles: AxisTitles(

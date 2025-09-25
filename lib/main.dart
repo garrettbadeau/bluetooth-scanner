@@ -17,7 +17,6 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
-
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -63,17 +62,18 @@ class _MyHomePageState extends State<MyHomePage> {
         print('No devices found.');
         return;
       }
-      
+
       final scanEntry = {
         'timestamp': DateTime.now().toIso8601String(),
         'deviceCount': results.length,
-        'avgRssi': results.map((r) => r.rssi).reduce((a, b) => a + b) / results.length,
+        'avgRssi':
+            results.map((r) => r.rssi).reduce((a, b) => a + b) / results.length,
       };
 
       box.add(scanEntry);
       print('The box has: ${box.length}');
 
-            setState(() {
+      setState(() {
         _lastDevices = results.map((r) {
           return {
             'id': r.device.remoteId.str, // device identifier
@@ -81,85 +81,79 @@ class _MyHomePageState extends State<MyHomePage> {
           };
         }).toList();
       });
-
     });
   }
 
-@override
-Widget build(BuildContext context) {
-  return Scaffold(
-    appBar: AppBar(title: const Text('Bluetooth Scanner')),
-    body: SafeArea(
-      child: Column(
-        children: [
-          // Chart section
-          const Expanded(
-            flex: 2,
-            child: ScanLineChart(),
-          ),
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bluetooth Scanner')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Chart section
+            const Expanded(flex: 2, child: ScanLineChart()),
 
-          Expanded(
-            flex: 1,
-            child: Container(
-              margin: const EdgeInsets.all(12),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 5,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Nearby Devices',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+            Expanded(
+              flex: 1,
+              child: Container(
+                margin: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade300),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: _lastDevices.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'No devices found in last scan.',
-                              style: TextStyle(color: Colors.grey),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Nearby Devices',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: _lastDevices.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'No devices found in last scan.',
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: _lastDevices.length,
+                              separatorBuilder: (_, __) => Divider(
+                                height: 1,
+                                color: Colors.grey.shade300,
+                              ),
+                              itemBuilder: (context, index) {
+                                final device = _lastDevices[index];
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text('Device: ${device['id']}'),
+                                  subtitle: Text('RSSI: ${device['rssi']} dBm'),
+                                );
+                              },
                             ),
-                          )
-                        : ListView.separated(
-                            itemCount: _lastDevices.length,
-                            separatorBuilder: (_, __) => Divider(
-                              height: 1,
-                              color: Colors.grey.shade300,
-                            ),
-                            itemBuilder: (context, index) {
-                              final device = _lastDevices[index];
-                              return ListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                title: Text('Device: ${device['id']}'),
-                                subtitle: Text('RSSI: ${device['rssi']} dBm'),
-                              );
-                            },
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
-
-
+    );
+  }
 }

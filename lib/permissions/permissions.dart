@@ -10,7 +10,7 @@ Future<bool> requestBluetoothAndStoragePermissions() async {
   var storageStatus = await Permission.storage.request();
 
   return btStatus.isGranted &&
-         connectStatus.isGranted &&
-         locationStatus.isGranted &&
-         storageStatus.isGranted;
+      connectStatus.isGranted &&
+      locationStatus.isGranted &&
+      storageStatus.isGranted;
 }
