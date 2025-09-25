@@ -4,7 +4,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 
 class ScanLineChart extends StatefulWidget {
-  const ScanLineChart({super.key});
+  final Box box;
+  const ScanLineChart({super.key, required this.box});
 
   @override
   State<ScanLineChart> createState() => _ScanLineChartState();
@@ -17,10 +18,8 @@ class _ScanLineChartState extends State<ScanLineChart> {
 
   @override
   Widget build(BuildContext context) {
-    final box = Hive.box('scans');
-
     return ValueListenableBuilder(
-      valueListenable: box.listenable(),
+      valueListenable: widget.box.listenable(),
       builder: (context, Box scansBox, _) {
         final data = scansBox.values.toList();
 
