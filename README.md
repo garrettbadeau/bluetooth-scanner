@@ -54,3 +54,6 @@ There are a lot of other improvements I'd make to this with more time:
 2. Reconsider the way data is saved to hive. If we instead saved the timestamp, device info, and signal strength, we could then introduce more interesting filtering for devices or signal strengths
 3. I'd introduce a button to clear scan data and consider adding a ttl on the hive data so the app doesn't bloat
 4. Ideally we'd isolate the scrolling and chart logic (rescaling) from the chart data
+5. It would be good to tweak the line too. The line that is used out of the box is a bit sensitive to changes. I would probably start by investigating how smoothing out past data with a X-period of time rolling lookback window would work.
+
+![screenshot](images/screenshot.jpg)
