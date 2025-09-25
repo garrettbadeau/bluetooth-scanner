@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 
 class ScanLineChart extends StatelessWidget {
@@ -9,121 +9,137 @@ class ScanLineChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final box = Hive.box('scans');
-    final data = box.values.toList();
 
-    if (data.isEmpty) {
-      return const Center(child: Text('No data yet'));
-    }
+    return ValueListenableBuilder(
+      valueListenable: box.listenable(),
+      builder: (context, Box scansBox, _) {
+        final data = scansBox.values.toList();
 
-    final deviceSpots = <FlSpot>[];
-    final rssiSpots = <FlSpot>[];
-    final timestamps = <DateTime>[];
+        if (data.isEmpty) {
+          return const Center(child: Text('No data yet'));
+        }
 
-    for (int i = 0; i < data.length; i++) {
-      final entry = data[i];
-      final deviceCount = entry['deviceCount'] as int;
-      final avgRssi = entry['avgRssi'] as double;
-      final ts = DateTime.parse(entry['timestamp'] as String);
+        final deviceSpots = <FlSpot>[];
+        final rssiSpots = <FlSpot>[];
+        final timestamps = <DateTime>[];
 
-      timestamps.add(ts);
-      deviceSpots.add(FlSpot(i.toDouble(), deviceCount.toDouble()));
-      rssiSpots.add(FlSpot(i.toDouble(), avgRssi));
-    }
+        for (int i = 0; i < data.length; i++) {
+          final entry = data[i];
+          final deviceCount = entry['deviceCount'] as int;
+          final avgRssi = entry['avgRssi'] as double;
+          final ts = DateTime.parse(entry['timestamp'] as String);
 
-    final deviceMax = deviceSpots
-        .map((e) => e.y)
-        .reduce((a, b) => a > b ? a : b);
-    final rssiMin = rssiSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
-    final rssiMax = rssiSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
+          timestamps.add(ts);
+          deviceSpots.add(FlSpot(i.toDouble(), deviceCount.toDouble()));
+          rssiSpots.add(FlSpot(i.toDouble(), avgRssi));
+        }
 
-    final scaledRssiSpots = rssiSpots
-        .map(
-          (e) => FlSpot(e.x, (e.y - rssiMin) / (rssiMax - rssiMin) * deviceMax),
-        )
-        .toList();
+        final deviceMax = deviceSpots
+            .map((e) => e.y)
+            .reduce((a, b) => a > b ? a : b);
+        final rssiMin = rssiSpots
+            .map((e) => e.y)
+            .reduce((a, b) => a < b ? a : b);
+        final rssiMax = rssiSpots
+            .map((e) => e.y)
+            .reduce((a, b) => a > b ? a : b);
 
-    final dateFormat = DateFormat('HH:mm:ss');
+        final scaledRssiSpots = rssiSpots
+            .map(
+              (e) => FlSpot(
+                e.x,
+                (e.y - rssiMin) / (rssiMax - rssiMin) * deviceMax,
+              ),
+            )
+            .toList();
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              LegendItem(color: Colors.blue, text: 'Number of Devices'),
-              SizedBox(width: 20),
-              LegendItem(color: Colors.red, text: 'Average Signal Strength'),
-            ],
-          ),
-        ),
+        final dateFormat = DateFormat('HH:mm:ss');
 
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: LineChart(
-              LineChartData(
-                gridData: FlGridData(show: true),
-                titlesData: FlTitlesData(
-                  topTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: (timestamps.length / 5).ceilToDouble(),
-                      getTitlesWidget: (value, meta) {
-                        int index = value.toInt();
-                        if (index >= 0 && index < timestamps.length) {
-                          return Text(dateFormat.format(timestamps[index]));
-                        }
-                        return const Text('');
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      interval: deviceMax / 5,
-                      getTitlesWidget: (value, meta) =>
-                          Text(value.toInt().toString()),
-                    ),
-                  ),
-                  rightTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      interval: deviceMax / 5,
-                      getTitlesWidget: (value, meta) {
-                        final rssiValue =
-                            rssiMin + (value / deviceMax) * (rssiMax - rssiMin);
-                        return Text(rssiValue.toStringAsFixed(0));
-                      },
-                    ),
-                  ),
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: deviceSpots,
-                    isCurved: true,
-                    color: Colors.blue,
-                    barWidth: 2,
-                    dotData: FlDotData(show: false),
-                  ),
-                  LineChartBarData(
-                    spots: scaledRssiSpots,
-                    isCurved: true,
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  LegendItem(color: Colors.blue, text: 'Number of Devices'),
+                  SizedBox(width: 20),
+                  LegendItem(
                     color: Colors.red,
-                    barWidth: 2,
-                    dotData: FlDotData(show: false),
+                    text: 'Average Signal Strength',
                   ),
                 ],
               ),
             ),
-          ),
-        ),
-      ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: LineChart(
+                  LineChartData(
+                    gridData: FlGridData(show: true),
+                    titlesData: FlTitlesData(
+                      topTitles: AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          interval: (timestamps.length / 5).ceilToDouble(),
+                          getTitlesWidget: (value, meta) {
+                            int index = value.toInt();
+                            if (index >= 0 && index < timestamps.length) {
+                              return Text(dateFormat.format(timestamps[index]));
+                            }
+                            return const Text('');
+                          },
+                        ),
+                      ),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 40,
+                          interval: deviceMax / 5,
+                          getTitlesWidget: (value, meta) =>
+                              Text(value.toInt().toString()),
+                        ),
+                      ),
+                      rightTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 40,
+                          interval: deviceMax / 5,
+                          getTitlesWidget: (value, meta) {
+                            final rssiValue =
+                                rssiMin +
+                                (value / deviceMax) * (rssiMax - rssiMin);
+                            return Text(rssiValue.toStringAsFixed(0));
+                          },
+                        ),
+                      ),
+                    ),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: deviceSpots,
+                        isCurved: true,
+                        color: Colors.blue,
+                        barWidth: 2,
+                        dotData: FlDotData(show: false),
+                      ),
+                      LineChartBarData(
+                        spots: scaledRssiSpots,
+                        isCurved: true,
+                        color: Colors.red,
+                        barWidth: 2,
+                        dotData: FlDotData(show: false),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
