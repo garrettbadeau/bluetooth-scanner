@@ -3,8 +3,17 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 
-class ScanLineChart extends StatelessWidget {
+class ScanLineChart extends StatefulWidget {
   const ScanLineChart({super.key});
+
+  @override
+  State<ScanLineChart> createState() => _ScanLineChartState();
+}
+
+class _ScanLineChartState extends State<ScanLineChart> {
+  double minX = 0;
+  double maxX = 10; // initial visible window
+  bool autoScroll = true; // whether to follow new data
 
   @override
   Widget build(BuildContext context) {
@@ -15,9 +24,7 @@ class ScanLineChart extends StatelessWidget {
       builder: (context, Box scansBox, _) {
         final data = scansBox.values.toList();
 
-        if (data.isEmpty) {
-          return const Center(child: Text('No data yet'));
-        }
+        if (data.isEmpty) return const Center(child: Text('No data yet'));
 
         final deviceSpots = <FlSpot>[];
         final rssiSpots = <FlSpot>[];
@@ -34,15 +41,12 @@ class ScanLineChart extends StatelessWidget {
           rssiSpots.add(FlSpot(i.toDouble(), avgRssi));
         }
 
-        final deviceMax = deviceSpots
-            .map((e) => e.y)
-            .reduce((a, b) => a > b ? a : b);
-        final rssiMin = rssiSpots
-            .map((e) => e.y)
-            .reduce((a, b) => a < b ? a : b);
-        final rssiMax = rssiSpots
-            .map((e) => e.y)
-            .reduce((a, b) => a > b ? a : b);
+        final deviceMax =
+            deviceSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
+        final rssiMin =
+            rssiSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
+        final rssiMax =
+            rssiSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
 
         final scaledRssiSpots = rssiSpots
             .map(
@@ -55,6 +59,19 @@ class ScanLineChart extends StatelessWidget {
 
         final dateFormat = DateFormat('HH:mm:ss');
 
+        // window size
+        final windowSize = maxX - minX;
+
+        // auto-scroll: if following live data, shift window to latest
+        if (autoScroll) {
+          maxX = deviceSpots.length - 1;
+          minX = maxX - windowSize;
+          if (minX < 0) minX = 0;
+        }
+
+        final interval = ((maxX - minX) / 5).ceilToDouble();
+        final safeInterval = interval > 0 ? interval : 1.0;
+
         return Column(
           children: [
             Padding(
@@ -64,76 +81,124 @@ class ScanLineChart extends StatelessWidget {
                 children: const [
                   LegendItem(color: Colors.blue, text: 'Number of Devices'),
                   SizedBox(width: 20),
-                  LegendItem(
-                    color: Colors.red,
-                    text: 'Average Signal Strength',
-                  ),
+                  LegendItem(color: Colors.red, text: 'Average Signal Strength'),
                 ],
               ),
             ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: LineChart(
-                  LineChartData(
-                    gridData: FlGridData(show: true),
-                    titlesData: FlTitlesData(
-                      topTitles: AxisTitles(
-                        sideTitles: SideTitles(showTitles: false),
-                      ),
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          interval: (timestamps.length / 5).ceilToDouble(),
-                          getTitlesWidget: (value, meta) {
-                            int index = value.toInt();
-                            if (index >= 0 && index < timestamps.length) {
-                              return Text(dateFormat.format(timestamps[index]));
-                            }
-                            return const Text('');
-                          },
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final chartWidth = constraints.maxWidth;
+
+                    return GestureDetector(
+                      onHorizontalDragUpdate: (details) {
+                        setState(() {
+                          final visiblePoints = maxX - minX;
+                          final deltaX =
+                              -details.primaryDelta! / chartWidth * visiblePoints;
+                          minX += deltaX;
+                          maxX += deltaX;
+
+                          // clamp to data bounds
+                          if (minX < 0) {
+                            maxX -= minX;
+                            minX = 0;
+                          }
+                          if (maxX > deviceSpots.length - 1) {
+                            minX -= maxX - (deviceSpots.length - 1);
+                            maxX = deviceSpots.length - 1;
+                          }
+
+                          // disable auto-scroll if user scrolls left
+                          autoScroll = maxX >= deviceSpots.length - 1 ? true : false;
+                        });
+                      },
+                      onScaleUpdate: (details) {
+                        setState(() {
+                          final mid = (minX + maxX) / 2;
+                          final halfRange = (maxX - minX) / 2 / details.scale;
+
+                          minX = mid - halfRange;
+                          maxX = mid + halfRange;
+
+                          // clamp zoom
+                          if (minX < 0) minX = 0;
+                          if (maxX > deviceSpots.length - 1)
+                            maxX = deviceSpots.length - 1;
+                          if (maxX - minX < 3) maxX = minX + 3;
+
+                          // if zooming/panning touches right edge, resume auto-scroll
+                          autoScroll = maxX >= deviceSpots.length - 1;
+                        });
+                      },
+                      child: LineChart(
+                        LineChartData(
+                          clipData: FlClipData.all(),
+                          minX: minX,
+                          maxX: maxX,
+                          gridData: FlGridData(show: true),
+                          titlesData: FlTitlesData(
+                            topTitles: AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
+                            ),
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                interval: safeInterval,
+                                getTitlesWidget: (value, meta) {
+                                  int index = value.toInt();
+                                  if (index >= 0 && index < timestamps.length) {
+                                    return Text(dateFormat.format(timestamps[index]));
+                                  }
+                                  return const Text('');
+                                },
+                              ),
+                            ),
+                            leftTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                interval: (deviceMax / 5).clamp(1, double.infinity),
+                                getTitlesWidget: (value, meta) =>
+                                    Text(value.toInt().toString()),
+                                reservedSize: 40,
+                              ),
+                            ),
+                            rightTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                reservedSize: 40,
+                                interval: deviceMax / 5,
+                                getTitlesWidget: (value, meta) {
+                                  final rssiValue =
+                                      rssiMin +
+                                      (value / deviceMax) * (rssiMax - rssiMin);
+                                  return Text(rssiValue.toStringAsFixed(0));
+                                },
+                              ),
+                            ),
+                          ),
+                          lineBarsData: [
+                            LineChartBarData(
+                              spots: deviceSpots,
+                              isCurved: false,
+                              color: Colors.blue,
+                              barWidth: 0,
+                              dotData: FlDotData(show: true),
+                            ),
+                            LineChartBarData(
+                              spots: scaledRssiSpots,
+                              isCurved: true,
+                              color: Colors.red,
+                              barWidth: 2,
+                              dotData: FlDotData(show: false),
+                            ),
+                          ],
                         ),
                       ),
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 40,
-                          interval: deviceMax / 5,
-                          getTitlesWidget: (value, meta) =>
-                              Text(value.toInt().toString()),
-                        ),
-                      ),
-                      rightTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 40,
-                          interval: deviceMax / 5,
-                          getTitlesWidget: (value, meta) {
-                            final rssiValue =
-                                rssiMin +
-                                (value / deviceMax) * (rssiMax - rssiMin);
-                            return Text(rssiValue.toStringAsFixed(0));
-                          },
-                        ),
-                      ),
-                    ),
-                    lineBarsData: [
-                      LineChartBarData(
-                        spots: deviceSpots,
-                        isCurved: true,
-                        color: Colors.blue,
-                        barWidth: 2,
-                        dotData: FlDotData(show: false),
-                      ),
-                      LineChartBarData(
-                        spots: scaledRssiSpots,
-                        isCurved: true,
-                        color: Colors.red,
-                        barWidth: 2,
-                        dotData: FlDotData(show: false),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
