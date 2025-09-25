@@ -47,7 +47,7 @@ class DeviceList extends StatelessWidget {
                       return ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: Text('Device: ${device['id']}'),
+                        title: Text('Device: ${device['name']}'),
                         subtitle: Text('RSSI: ${device['rssi']} dBm'),
                       );
                     },

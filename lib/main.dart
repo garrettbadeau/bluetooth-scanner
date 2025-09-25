@@ -77,7 +77,9 @@ class _MyHomePageState extends State<MyHomePage> {
       setState(() {
         _lastDevices = results.map((r) {
           return {
-            'id': r.device.remoteId.str, // device identifier
+            'name': r.device.advName.isNotEmpty
+                ? r.device.advName
+                : r.device.remoteId,
             'rssi': r.rssi,
           };
         }).toList();

@@ -41,12 +41,15 @@ class _ScanLineChartState extends State<ScanLineChart> {
           rssiSpots.add(FlSpot(i.toDouble(), avgRssi));
         }
 
-        final deviceMax =
-            deviceSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
-        final rssiMin =
-            rssiSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
-        final rssiMax =
-            rssiSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
+        final deviceMax = deviceSpots
+            .map((e) => e.y)
+            .reduce((a, b) => a > b ? a : b);
+        final rssiMin = rssiSpots
+            .map((e) => e.y)
+            .reduce((a, b) => a < b ? a : b);
+        final rssiMax = rssiSpots
+            .map((e) => e.y)
+            .reduce((a, b) => a > b ? a : b);
 
         final scaledRssiSpots = rssiSpots
             .map(
@@ -81,7 +84,10 @@ class _ScanLineChartState extends State<ScanLineChart> {
                 children: const [
                   LegendItem(color: Colors.blue, text: 'Number of Devices'),
                   SizedBox(width: 20),
-                  LegendItem(color: Colors.red, text: 'Average Signal Strength'),
+                  LegendItem(
+                    color: Colors.red,
+                    text: 'Average Signal Strength',
+                  ),
                 ],
               ),
             ),
@@ -97,7 +103,9 @@ class _ScanLineChartState extends State<ScanLineChart> {
                         setState(() {
                           final visiblePoints = maxX - minX;
                           final deltaX =
-                              -details.primaryDelta! / chartWidth * visiblePoints;
+                              -details.primaryDelta! /
+                              chartWidth *
+                              visiblePoints;
                           minX += deltaX;
                           maxX += deltaX;
 
@@ -112,7 +120,9 @@ class _ScanLineChartState extends State<ScanLineChart> {
                           }
 
                           // disable auto-scroll if user scrolls left
-                          autoScroll = maxX >= deviceSpots.length - 1 ? true : false;
+                          autoScroll = maxX >= deviceSpots.length - 1
+                              ? true
+                              : false;
                         });
                       },
                       onScaleUpdate: (details) {
@@ -146,11 +156,29 @@ class _ScanLineChartState extends State<ScanLineChart> {
                             bottomTitles: AxisTitles(
                               sideTitles: SideTitles(
                                 showTitles: true,
-                                interval: safeInterval,
+                                interval:
+                                    safeInterval, // can keep for FlChart spacing
                                 getTitlesWidget: (value, meta) {
+                                  final leftIndex = minX.toInt();
+                                  final rightIndex = maxX.toInt();
+
                                   int index = value.toInt();
-                                  if (index >= 0 && index < timestamps.length) {
-                                    return Text(dateFormat.format(timestamps[index]));
+                                  if (index == leftIndex &&
+                                      index < timestamps.length) {
+                                    return Text(
+                                      DateFormat(
+                                        'HH:mm',
+                                      ).format(timestamps[leftIndex]),
+                                    );
+                                  }
+
+                                  if (index == rightIndex &&
+                                      index < timestamps.length) {
+                                    return Text(
+                                      DateFormat(
+                                        'HH:mm',
+                                      ).format(timestamps[rightIndex]),
+                                    );
                                   }
                                   return const Text('');
                                 },
@@ -159,7 +187,10 @@ class _ScanLineChartState extends State<ScanLineChart> {
                             leftTitles: AxisTitles(
                               sideTitles: SideTitles(
                                 showTitles: true,
-                                interval: (deviceMax / 5).clamp(1, double.infinity),
+                                interval: (deviceMax / 5).clamp(
+                                  1,
+                                  double.infinity,
+                                ),
                                 getTitlesWidget: (value, meta) =>
                                     Text(value.toInt().toString()),
                                 reservedSize: 40,
