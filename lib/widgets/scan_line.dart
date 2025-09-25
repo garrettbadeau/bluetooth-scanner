@@ -51,16 +51,13 @@ class _ScanLineChartState extends State<ScanLineChart> {
             .map((e) => e.y)
             .reduce((a, b) => a > b ? a : b);
 
-        final scaledRssiSpots = rssiSpots
-            .map(
-              (e) => FlSpot(
-                e.x,
-                (e.y - rssiMin) / (rssiMax - rssiMin) * deviceMax,
-              ),
-            )
-            .toList();
-
-        final dateFormat = DateFormat('HH:mm:ss');
+        final scaledRssiSpots = rssiSpots.map((e) {
+          final denominator = rssiMax - rssiMin;
+          final scaledY = denominator == 0
+              ? deviceMax / 2
+              : (e.y - rssiMin) / denominator * deviceMax;
+          return FlSpot(e.x, scaledY);
+        }).toList();
 
         // window size
         final windowSize = maxX - minX;
@@ -134,10 +131,17 @@ class _ScanLineChartState extends State<ScanLineChart> {
                           maxX = mid + halfRange;
 
                           // clamp zoom
-                          if (minX < 0) minX = 0;
-                          if (maxX > deviceSpots.length - 1)
+                          if (minX < 0) {
+                            minX = 0;
+                          }
+
+                          if (maxX > deviceSpots.length - 1) {
                             maxX = deviceSpots.length - 1;
-                          if (maxX - minX < 3) maxX = minX + 3;
+                          }
+
+                          if (maxX - minX < 3) {
+                            maxX = minX + 3;
+                          }
 
                           // if zooming/panning touches right edge, resume auto-scroll
                           autoScroll = maxX >= deviceSpots.length - 1;
