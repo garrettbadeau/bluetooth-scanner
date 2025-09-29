@@ -1,16 +1,19 @@
 import 'package:permission_handler/permission_handler.dart';
 
 Future<bool> requestBluetoothAndStoragePermissions() async {
-  // Request Bluetooth permissions
-  var btStatus = await Permission.bluetoothScan.request();
-  var connectStatus = await Permission.bluetoothConnect.request();
-  var locationStatus = await Permission.locationWhenInUse.request();
+  if (!await Permission.storage.isGranted) {
+    await Permission.storage.request();
+  }
 
-  // Request storage permission if writing outside app sandbox
-  var storageStatus = await Permission.storage.request();
+  if (!await Permission.bluetoothScan.isGranted) {
+    await Permission.bluetoothScan.request();
+  }
 
-  return btStatus.isGranted &&
-      connectStatus.isGranted &&
-      locationStatus.isGranted &&
-      storageStatus.isGranted;
+  if (!await Permission.locationWhenInUse.isGranted) {
+    await Permission.locationWhenInUse.request();
+  }
+
+  return await Permission.storage.isGranted &&
+      await Permission.bluetoothScan.isGranted &&
+      await Permission.locationWhenInUse.isGranted;
 }

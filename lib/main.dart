@@ -1,10 +1,12 @@
+import 'package:device_scanner/widgets/summary_chart.dart';
+import 'package:device_scanner/widgets/device_strength_chart.dart';
 import 'package:flutter/material.dart';
-import 'permissions/permissions.dart';
+import 'package:provider/provider.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'dart:async';
-import 'widgets/scan_line_chart.dart';
+import 'permissions/permissions.dart';
 import 'widgets/device_list.dart';
+import 'providers/bluetooth_manager.dart';
+import 'models/scan_result_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,9 +15,15 @@ Future<void> main() async {
 
   await Hive.initFlutter();
 
-  await Hive.openBox('scans');
+  Hive.registerAdapter(ScanResultModelAdapter());
+  final box = await Hive.openBox<ScanResultModel>('scans');
 
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => BluetoothManager(box),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -41,69 +49,73 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  List<Map<String, dynamic>> _lastDevices = [];
+  final PageController _controller = PageController();
 
   @override
   void initState() {
     super.initState();
-    scanContinuously();
-  }
 
-  void scanContinuously() {
-    final box = Hive.box('scans');
-
-    Timer.periodic(const Duration(seconds: 10), (_) async {
-      FlutterBluePlus.startScan(timeout: const Duration(seconds: 5));
-
-      await Future.delayed(const Duration(seconds: 5));
-
-      final results = await FlutterBluePlus.scanResults.first;
-
-      if (results.isEmpty) {
-        return;
-      }
-
-      final scanEntry = formatBoxEntry(results);
-      box.add(scanEntry);
-
-      setState(() {
-        _lastDevices = results.map((r) => formatDevice(r)).toList();
-      });
+    // kick off continuous scan
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<BluetoothManager>().scanContinuously();
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final box = Hive.box('scans');
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bluetooth Scanner')),
+      appBar: AppBar(
+        title: const Text('Bluetooth Scanner'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Consumer<BluetoothManager>(
+              builder: (_, manager, __) {
+                if (manager.isScanning) {
+                  return const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.green,
+                      strokeWidth: 2,
+                    ),
+                  );
+                } else {
+                  return const Icon(
+                    Icons.bluetooth_searching,
+                    color: Colors.blue,
+                  );
+                }
+              },
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete),
+            color: Colors.red,
+            tooltip: 'Clear data',
+            onPressed: () async {
+              final manager = context.read<BluetoothManager>();
+              await manager.clearScans();
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(flex: 2, child: ScanLineChart(box: box)),
-            Expanded(flex: 1, child: DeviceList(devices: _lastDevices)),
+        child: PageView(
+          controller: _controller,
+          children: const [
+            DeviceList(), // first page
+            DeviceStrengthChart(),
+            SummaryChart(),
           ],
         ),
       ),
     );
   }
-}
-
-Map<String, dynamic> formatBoxEntry(List<ScanResult> results) {
-  final avgRssi =
-      results.map((r) => r.rssi).reduce((a, b) => a + b) / results.length;
-
-  return {
-    'timestamp': DateTime.now().toIso8601String(),
-    'deviceCount': results.length,
-    'avgRssi': avgRssi,
-  };
-}
-
-Map<String, dynamic> formatDevice(ScanResult r) {
-  return {
-    'name': r.device.advName.isNotEmpty ? r.device.advName : r.device.remoteId,
-    'rssi': r.rssi,
-  };
 }
