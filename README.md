@@ -1,9 +1,13 @@
 # device_scanner
 
-Flutter Passive Sensing
+A Flutter Bluetooth device scanner. It periodically scans for nearby Bluetooth devices from a mobile device, records the device count and average signal strength over time, and shows them in a live, scrollable time series chart alongside a list of nearby devices.
+
+This was a quick coding challenge and is intended only as an example of passive Bluetooth sensing from a mobile device, not a production app.
+
+Supported platforms: Android (most tested) and iOS (untested). Windows, web, macOS, and Linux targets have been removed for now.
 
 ## Setup
-- Download and install Flutter for your development platform [flutter](https://docs.flutter.dev/get-started/quick)
+- Download and install Flutter for your development machine [flutter](https://docs.flutter.dev/get-started/quick)
 - Follow instructions on how to enable your device for development. On Android, you need to go to Settings -> About -> Software Information -> Build Information. Click "Build Information" 7 times to enable developer options. From developer options, you need to enable development mode and USB Debugging.
 - Connect your device via a cable, accept USB transfer from your phone
 - From your computer you can do
